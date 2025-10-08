@@ -1,0 +1,5 @@
+{
+  "name": "Vayu-Darpan: Air Quality Intelligence Dashboard",
+  "description": "A data-driven intelligence platform for policymakers to combat air pollution in Delhi-NCR. It provides real-time analytics, source attribution, intervention analysis, and AI-powered recommendations.",
+  "requestFramePermissions": []
+}
