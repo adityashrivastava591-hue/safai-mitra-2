@@ -1,14 +1,8 @@
-
 import { GoogleGenAI, Type } from "@google/genai";
 import type { DashboardData, SourceData, InterventionDataPoint, ForecastAndRecommendation } from '../types';
 
-const API_KEY = process.env.API_KEY;
-
-if (!API_KEY) {
-  throw new Error("API_KEY environment variable not set");
-}
-
-const ai = new GoogleGenAI({ apiKey: API_KEY });
+// The Vite config (`vite.config.js`) handles replacing `process.env.API_KEY` with the actual key from the `.env` file at build time.
+const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
 
 const generateJson = async <T,>(prompt: string, schema: any): Promise<T> => {
     try {
@@ -30,7 +24,12 @@ const generateJson = async <T,>(prompt: string, schema: any): Promise<T> => {
 
 
 export const getDashboardData = (): Promise<DashboardData> => {
-    const prompt = `Generate mock JSON data for the Vayu-Darpan policymaker dashboard. I need a regional average AQI for Delhi-NCR (an integer between 50 and 500), a 24-hour trend ('improving', 'stable', or 'worsening'), the dominant pollution source for the day (e.g., 'Vehicular Emissions', 'Stubble Burning', 'Industrial Output', 'Construction Dust'), and a count of community-reported incidents (an integer between 10 and 200).`;
+    const prompt = `Generate mock JSON data for the Vayu-Darpan policymaker dashboard. I need:
+1. 'regionalAqi': An integer between 50 and 500 for Delhi-NCR.
+2. 'trend': A string, either 'improving', 'stable', or 'worsening'.
+3. 'dominantSource': A string (e.g., 'Vehicular Emissions').
+4. 'communityReports': An integer between 10 and 200.
+5. 'mapData': An array of exactly 5 objects for the following locations: 'Anand Vihar', 'Mundka', 'IGI Airport', 'Noida Sector 62', 'Gurugram Sector 51'. Each object must have an 'id' (string, e.g., 'loc1'), 'name' (the location name), 'aqi' (integer between 50-500), and precise 'lat' (latitude) and 'lng' (longitude) coordinates.`;
     const schema = {
         type: Type.OBJECT,
         properties: {
@@ -38,8 +37,22 @@ export const getDashboardData = (): Promise<DashboardData> => {
             trend: { type: Type.STRING },
             dominantSource: { type: Type.STRING },
             communityReports: { type: Type.INTEGER },
+            mapData: {
+                type: Type.ARRAY,
+                items: {
+                    type: Type.OBJECT,
+                    properties: {
+                        id: { type: Type.STRING },
+                        name: { type: Type.STRING },
+                        aqi: { type: Type.INTEGER },
+                        lat: { type: Type.NUMBER },
+                        lng: { type: Type.NUMBER },
+                    },
+                    required: ['id', 'name', 'aqi', 'lat', 'lng'],
+                },
+            },
         },
-        required: ['regionalAqi', 'trend', 'dominantSource', 'communityReports'],
+        required: ['regionalAqi', 'trend', 'dominantSource', 'communityReports', 'mapData'],
     };
     return generateJson<DashboardData>(prompt, schema);
 };

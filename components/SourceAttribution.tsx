@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { PieChart, Pie, Cell, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 import type { SourceData } from '../types';
@@ -47,8 +46,23 @@ const SourceAttribution: React.FC = () => {
     }, [region, pollutant]);
 
     useEffect(() => {
-        fetchData();
-    }, [fetchData]);
+        fetchData(); // This handles initial load and filter changes, with a loader.
+
+        const backgroundFetch = async () => {
+            try {
+                const result = await getSourceAttributionData(region, pollutant);
+                setData(result.sources);
+            } catch (err) {
+                // Log polling errors to the console without showing an error message to the user
+                console.error('Source attribution poll failed:', err);
+            }
+        };
+
+        const intervalId = setInterval(backgroundFetch, 300000); // Poll every 5 minutes (300,000 ms)
+
+        return () => clearInterval(intervalId); // Cleanup interval on unmount or when filters change
+    }, [fetchData, region, pollutant]);
+
 
     return (
         <Card title="Pollution Source Attribution">

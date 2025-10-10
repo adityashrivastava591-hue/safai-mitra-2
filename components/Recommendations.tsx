@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from 'react';
 import type { ForecastAndRecommendation } from '../types';
 import { getForecastAndRecommendations } from '../services/geminiService';
@@ -15,7 +14,6 @@ const Recommendations: React.FC = () => {
     useEffect(() => {
         const fetchData = async () => {
             try {
-                setLoading(true);
                 setError(null);
                 const result = await getForecastAndRecommendations();
                 setData(result);
@@ -25,8 +23,12 @@ const Recommendations: React.FC = () => {
                 setLoading(false);
             }
         };
-        fetchData();
-    }, []);
+        
+        fetchData(); // Initial fetch
+        const intervalId = setInterval(fetchData, 3600000); // Poll every 1 hour (3,600,000 ms)
+
+        return () => clearInterval(intervalId); // Cleanup on unmount
+    }, []); // The empty dependency array ensures this effect runs only once on mount
 
     if (loading) {
         return <div className="flex justify-center items-center h-full">Generating Forecast & Recommendations...</div>;

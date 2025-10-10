@@ -3,9 +3,9 @@ import type { DashboardData } from '../types';
 import { getDashboardData } from '../services/geminiService';
 import Card from './Card';
 import { getAqiColor } from '../constants';
+import { APIProvider } from '@vis.gl/react-google-maps';
+import AqiMap from './AqiMap';
 
-// FIX: Changed KPICard's `value` prop type from `string | number` to `React.ReactNode`.
-// This allows passing React components (like the trend arrow span) as values, resolving the type error.
 const KPICard: React.FC<{ title: string; value: React.ReactNode; subtext?: string; valueClass?: string }> = ({ title, value, subtext, valueClass }) => (
     <Card title={title}>
         <p className={`text-4xl font-bold ${valueClass}`}>{value}</p>
@@ -17,11 +17,11 @@ const Dashboard: React.FC = () => {
     const [data, setData] = useState<DashboardData | null>(null);
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
+    const googleMapsApiKey = process.env.GOOGLE_MAPS_API_KEY;
 
     useEffect(() => {
         const fetchData = async () => {
             try {
-                setLoading(true);
                 setError(null);
                 const result = await getDashboardData();
                 setData(result);
@@ -31,7 +31,11 @@ const Dashboard: React.FC = () => {
                 setLoading(false);
             }
         };
-        fetchData();
+
+        fetchData(); // Initial fetch
+        const intervalId = setInterval(fetchData, 60000); // Poll every 60 seconds
+
+        return () => clearInterval(intervalId); // Cleanup on unmount
     }, []);
 
     if (loading) {
@@ -52,7 +56,7 @@ const Dashboard: React.FC = () => {
         }
     };
     
-    const aqiColorClass = getAqiColor(data.regionalAqi).replace('bg-opacity-10', '');
+    const aqiColorClass = getAqiColor(data.regionalAqi);
 
     return (
         <div className="container mx-auto">
@@ -65,9 +69,21 @@ const Dashboard: React.FC = () => {
 
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
                 <Card title="Real-time AQI Map" className="lg:col-span-2 h-96">
-                    <div className="w-full h-full bg-gray-200 dark:bg-gray-700 rounded-md flex items-center justify-center">
-                        <p className="text-gray-500 dark:text-gray-400">Map Visualization Placeholder</p>
-                    </div>
+                   <div className="w-full h-full rounded-md overflow-hidden">
+                     {googleMapsApiKey ? (
+                        <APIProvider apiKey={googleMapsApiKey}>
+                            <AqiMap locations={data.mapData} />
+                        </APIProvider>
+                    ) : (
+                        <div className="w-full h-full bg-gray-200 dark:bg-gray-700 rounded-md flex items-center justify-center">
+                            <p className="text-gray-500 dark:text-gray-400 text-center px-4">
+                                Google Maps API Key not configured.
+                                <br />
+                                Please set <code className="text-xs bg-gray-300 dark:bg-gray-600 p-1 rounded">VITE_GOOGLE_MAPS_API_KEY</code> in your .env file.
+                            </p>
+                        </div>
+                    )}
+                   </div>
                 </Card>
                 <Card title="Community Reports Heatmap" className="h-96">
                      <div className="w-full h-full bg-gray-200 dark:bg-gray-700 rounded-md flex items-center justify-center">

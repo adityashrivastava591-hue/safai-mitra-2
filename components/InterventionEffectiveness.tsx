@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect, useCallback } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceArea } from 'recharts';
 import type { InterventionDataPoint } from '../types';
@@ -28,8 +27,22 @@ const InterventionEffectiveness: React.FC = () => {
     }, [intervention]);
 
     useEffect(() => {
-        fetchData();
-    }, [fetchData]);
+        fetchData(); // This handles initial load and filter changes, with a loader.
+
+        const backgroundFetch = async () => {
+            try {
+                const result = await getInterventionData(intervention);
+                setData(result.data);
+            } catch (err) {
+                // Log polling errors to the console without showing an error message to the user
+                console.error('Intervention effectiveness poll failed:', err);
+            }
+        };
+
+        const intervalId = setInterval(backgroundFetch, 3600000); // Poll every 1 hour (3,600,000 ms)
+
+        return () => clearInterval(intervalId); // Cleanup interval on unmount or when intervention changes
+    }, [fetchData, intervention]);
 
     return (
         <Card title="Intervention Effectiveness Module">
